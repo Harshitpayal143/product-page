@@ -1,0 +1,93 @@
+{% comment %}
+  snippets/pm-rating.liquid
+  Star rating in product info area.
+  Uses pre-computed variables — no filters inside if conditions (Liquid syntax safe).
+  Shows native metafield rating or review app badge placeholders.
+{% endcomment %}
+
+{%- liquid
+  assign rating_value = product.metafields.reviews.rating.value
+  assign rating_count = product.metafields.reviews.rating_count
+-%}
+
+{% if rating_value != blank %}
+  {%- liquid
+    assign rating_floor    = rating_value.rating | floor
+    assign rating_decimal  = rating_value.rating | modulo: 1
+    assign scale_max       = rating_value.scale_max | default: 5
+    assign rating_half_index = rating_floor | plus: 1
+  -%}
+  <div class="pm-stars" itemscope itemtype="https://schema.org/AggregateRating">
+    <meta itemprop="ratingValue"  content="{{ rating_value.rating }}">
+    <meta itemprop="reviewCount"  content="{{ rating_count | default: 0 }}">
+    <meta itemprop="bestRating"   content="{{ scale_max }}">
+    <div class="pm-stars__icons" aria-label="{{ rating_value.rating }} out of {{ scale_max }} stars">
+      {%- for i in (1..scale_max) -%}
+        {%- if i <= rating_floor -%}
+          {%- comment -%} Full star {%- endcomment -%}
+          <svg class="pm-stars__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        {%- elsif i == rating_half_index and rating_decimal >= 0.4 -%}
+          {%- comment -%} Half star {%- endcomment -%}
+          <span class="pm-stars__icon pm-stars__icon--half" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="100%" height="100%">
+              <defs>
+                <linearGradient id="half-{{ section.id }}-{{ forloop.index }}">
+                  <stop offset="50%" stop-color="currentColor"/>
+                  <stop offset="50%" stop-color="#e0e0e0"/>
+                </linearGradient>
+              </defs>
+              <polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+                fill="url(#half-{{ section.id }}-{{ forloop.index }})"
+              />
+            </svg>
+          </span>
+        {%- else -%}
+          {%- comment -%} Empty star {%- endcomment -%}
+          <svg class="pm-stars__icon pm-stars__icon--empty" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+    {% if rating_count %}
+      <span class="pm-stars__count">({{ rating_count }} reviews)</span>
+    {% endif %}
+  </div>
+
+{% else %}
+  {%- comment -%}
+    No native rating — render review app star badges.
+    Apps inject their badge widget automatically when they detect the product ID.
+  {%- endcomment -%}
+  <div class="pm-stars pm-stars--app" data-product-id="{{ product.id }}" data-product-handle="{{ product.handle }}">
+
+    {%- comment -%} Judge.me star badge {%- endcomment -%}
+    <div class="jdgm-widget jdgm-preview-badge" data-id="{{ product.id }}"></div>
+
+    {%- comment -%} Loox star badge {%- endcomment -%}
+    <span
+      class="loox-rating"
+      data-id="{{ product.id }}"
+      data-rating="{{ product.metafields.loox.avg_rating }}"
+      data-raters="{{ product.metafields.loox.num_reviews }}"
+    ></span>
+
+    {%- comment -%} Yotpo star badge {%- endcomment -%}
+    <div
+      class="yotpo bottomLine"
+      data-product-id="{{ product.id }}"
+      data-url="{{ shop.url }}{{ product.url }}"
+    ></div>
+
+    {%- comment -%} Stamped star badge {%- endcomment -%}
+    <span
+      class="stamped-product-reviews-badge stamped-main-badge"
+      data-id="{{ product.id }}"
+      data-product-sku="{{ product.selected_or_first_available_variant.sku }}"
+    ></span>
+
+  </div>
+{% endif %}

@@ -1,0 +1,40 @@
+{% comment %}Renders pagination{% endcomment %}
+{%- if paginate.pages > 1 -%}
+  <nav class="custom-pagination" aria-label="Pagination">
+    <ul class="custom-pagination__list list-unstyled">
+      {%- if paginate.previous -%}
+        <li class="custom-pagination__item">
+          <a href="{{ paginate.previous.url }}{{ anchor }}" class="custom-pagination__link custom-pagination__link--prev" aria-label="Previous page">
+            &lsaquo; Prev
+          </a>
+        </li>
+      {%- endif -%}
+
+      {%- for part in paginate.parts -%}
+        {%- if part.is_link -%}
+          <li class="custom-pagination__item">
+            <a href="{{ part.url }}{{ anchor }}" class="custom-pagination__link" aria-label="Page {{ part.title }}">{{ part.title }}</a>
+          </li>
+        {%- else -%}
+          {%- if part.title == paginate.current_page -%}
+            <li class="custom-pagination__item">
+              <span class="custom-pagination__link custom-pagination__link--current" aria-current="page" aria-label="Page {{ part.title }}">{{ part.title }}</span>
+            </li>
+          {%- else -%}
+            <li class="custom-pagination__item">
+              <span class="custom-pagination__ellipsis">{{ part.title }}</span>
+            </li>
+          {%- endif -%}
+        {%- endif -%}
+      {%- endfor -%}
+
+      {%- if paginate.next -%}
+        <li class="custom-pagination__item">
+          <a href="{{ paginate.next.url }}{{ anchor }}" class="custom-pagination__link custom-pagination__link--next" aria-label="Next page">
+            Next &rsaquo;
+          </a>
+        </li>
+      {%- endif -%}
+    </ul>
+  </nav>
+{%- endif -%}

@@ -1,0 +1,97 @@
+{% comment %}
+  snippets/pm-gallery.liquid
+  Product media gallery with thumbnails, zoom, prev/next, video support
+{% endcomment %}
+
+{%- liquid
+  assign media_list = product.media
+  assign first_media = current_variant.featured_media | default: product.featured_media | default: media_list.first
+-%}
+
+<div class="pm-gallery">
+  {%- comment -%} Main image area {%- endcomment -%}
+  <div class="pm-gallery__main">
+    {%- comment -%} Overlay buttons {%- endcomment -%}
+    <div class="pm-gallery__overlay-btns">
+      {% if section.settings.enable_zoom %}
+        <button class="pm-gallery__btn" data-zoom aria-label="Zoom image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            <line x1="11" y1="8" x2="11" y2="14"/>
+            <line x1="8" y1="11" x2="14" y2="11"/>
+          </svg>
+          Zoom
+        </button>
+      {% endif %}
+
+      {%- assign has_video = product.media | where: 'media_type', 'video' | size -%}
+      {%- assign has_ext_video = product.media | where: 'media_type', 'external_video' | size -%}
+      {% if section.settings.enable_video_btn and has_video > 0 or has_ext_video > 0 %}
+        <button class="pm-gallery__btn" data-video-toggle aria-label="View video">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="23 7 16 12 23 17 23 7"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+          Video
+        </button>
+      {% endif %}
+    </div>
+
+    {%- comment -%} Prev arrow {%- endcomment -%}
+    <button class="pm-gallery__nav pm-gallery__nav--prev" aria-label="Previous image">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="15 18 9 12 15 6"/>
+      </svg>
+    </button>
+
+    {%- comment -%} Main image {%- endcomment -%}
+    {% if first_media %}
+      <img
+        class="pm-gallery__main-img"
+        src="{{ first_media | image_url: width: 900 }}"
+        alt="{{ first_media.alt | escape | default: product.title }}"
+        width="900"
+        height="900"
+        loading="eager"
+        fetchpriority="high"
+      >
+    {% else %}
+      {{ 'product-1' | placeholder_svg_tag: 'pm-gallery__main-img' }}
+    {% endif %}
+
+    {%- comment -%} Next arrow {%- endcomment -%}
+    <button class="pm-gallery__nav pm-gallery__nav--next" aria-label="Next image">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <polyline points="9 18 15 12 9 6"/>
+      </svg>
+    </button>
+  </div>
+
+  {%- comment -%} Thumbnails {%- endcomment -%}
+  {% if media_list.size > 1 %}
+    <div class="pm-gallery__thumbs" role="list">
+      {%- for media in media_list -%}
+        <button
+          class="pm-gallery__thumb{% if media.id == first_media.id %} is-active{% endif %}"
+          role="listitem"
+          data-src="{{ media | image_url: width: 900 }}"
+          data-media-id="{{ media.id }}"
+          data-alt="{{ media.alt | escape }}"
+          aria-label="View image {{ forloop.index }}"
+        >
+          <img
+            src="{{ media.preview_image | image_url: width: 144 }}"
+            alt="{{ media.alt | escape }}"
+            width="72"
+            height="72"
+            loading="lazy"
+          >
+          {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
+            <span class="pm-visually-hidden">Video</span>
+          {%- endif -%}
+        </button>
+      {%- endfor -%}
+    </div>
+  {% endif %}
+</div>

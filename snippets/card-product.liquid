@@ -1,0 +1,213 @@
+{% comment %}
+  Enhanced product card matching boho collection design.
+  Accepts all Dawn params + show_wishlist, show_quick_view.
+{% endcomment %}
+
+{%- unless skip_styles -%}
+  {{ 'component-rating.css' | asset_url | stylesheet_tag }}
+  {{ 'component-price.css' | asset_url | stylesheet_tag }}
+  {{ 'quick-order-list.css' | asset_url | stylesheet_tag }}
+  {{ 'quantity-popover.css' | asset_url | stylesheet_tag }}
+{%- endunless -%}
+
+{%- if card_product and card_product != empty -%}
+  {%- liquid
+    assign ratio = 1
+    if card_product.featured_media and media_aspect_ratio == 'portrait'
+      assign ratio = 0.8
+    elsif card_product.featured_media and media_aspect_ratio == 'adapt'
+      assign ratio = card_product.featured_media.aspect_ratio
+    endif
+    if ratio == 0 or ratio == null
+      assign ratio = 1
+    endif
+
+    assign is_new = false
+    assign created_secs = card_product.created_at | date: '%s' | plus: 0
+    assign now_secs = 'now' | date: '%s' | plus: 0
+    assign days_old = now_secs | minus: created_secs | divided_by: 86400
+    if days_old <= 30
+      assign is_new = true
+    endif
+    assign is_best_seller = false
+    if card_product.tags contains 'best-seller' or card_product.tags contains 'Best Seller'
+      assign is_best_seller = true
+    endif
+    assign is_sale = false
+    if card_product.compare_at_price > card_product.price and card_product.available
+      assign is_sale = true
+    endif
+
+    assign color_option_index = nil
+    for option in card_product.options_with_values
+      if option.name == 'Color' or option.name == 'Colour'
+        assign color_option_index = forloop.index0
+      endif
+    endfor
+  -%}
+
+  <div class="coll-card">
+    <div class="coll-card__media" style="padding-top: {{ 1 | divided_by: ratio | times: 100 }}%">
+      {%- if card_product.featured_media -%}
+        <a href="{{ card_product.url }}" class="coll-card__media-link" aria-label="{{ card_product.title | escape }}" tabindex="-1">
+          <img
+            srcset="
+              {%- if card_product.featured_media.width >= 360 -%}{{ card_product.featured_media | image_url: width: 360 }} 360w,{%- endif -%}
+              {%- if card_product.featured_media.width >= 533 -%}{{ card_product.featured_media | image_url: width: 533 }} 533w,{%- endif -%}
+              {%- if card_product.featured_media.width >= 720 -%}{{ card_product.featured_media | image_url: width: 720 }} 720w,{%- endif -%}
+              {{ card_product.featured_media | image_url }} {{ card_product.featured_media.width }}w
+            "
+            src="{{ card_product.featured_media | image_url: width: 533 }}"
+            sizes="(min-width: 990px) calc((100vw - 26rem) / 3), (min-width: 750px) calc((100vw - 10rem) / 2), calc((100vw - 3.2rem) / 2)"
+            alt="{{ card_product.featured_media.alt | escape }}"
+            class="coll-card__img coll-card__img--primary"
+            {% unless lazy_load == false %}loading="lazy"{% endunless %}
+            width="{{ card_product.featured_media.width }}"
+            height="{{ card_product.featured_media.height }}"
+          >
+          {%- if card_product.media[1] != null and show_secondary_image -%}
+            <img
+              srcset="
+                {%- if card_product.media[1].width >= 360 -%}{{ card_product.media[1] | image_url: width: 360 }} 360w,{%- endif -%}
+                {%- if card_product.media[1].width >= 533 -%}{{ card_product.media[1] | image_url: width: 533 }} 533w,{%- endif -%}
+                {{ card_product.media[1] | image_url }} {{ card_product.media[1].width }}w
+              "
+              src="{{ card_product.media[1] | image_url: width: 533 }}"
+              sizes="(min-width: 990px) calc((100vw - 26rem) / 3), calc((100vw - 3rem) / 2)"
+              alt="{{ card_product.media[1].alt | escape }}"
+              class="coll-card__img coll-card__img--secondary"
+              loading="lazy"
+              width="{{ card_product.media[1].width }}"
+              height="{{ card_product.media[1].height }}"
+            >
+          {%- endif -%}
+        </a>
+      {%- endif -%}
+
+      {%- comment -%} Badges {%- endcomment -%}
+      <div class="coll-card__badges">
+        {%- if card_product.available == false -%}
+          <span class="coll-card__badge coll-card__badge--sold-out">Sold Out</span>
+        {%- elsif is_sale -%}
+          <span class="coll-card__badge coll-card__badge--sale">Sale</span>
+        {%- endif -%}
+        {%- if is_new -%}
+          <span class="coll-card__badge coll-card__badge--new">New</span>
+        {%- endif -%}
+        {%- if is_best_seller -%}
+          <span class="coll-card__badge coll-card__badge--bestseller">Best Seller</span>
+        {%- endif -%}
+      </div>
+
+      {%- comment -%} Wishlist button {%- endcomment -%}
+      {%- if show_wishlist != false -%}
+        <button
+          class="coll-card__wishlist"
+          aria-label="Add {{ card_product.title | escape }} to wishlist"
+          data-product-id="{{ card_product.id }}"
+          onclick="this.classList.toggle('is-wishlisted')"
+          type="button"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+      {%- endif -%}
+
+      {%- comment -%} Hover ATC overlay {%- endcomment -%}
+      <div class="coll-card__hover-atc">
+        {%- assign product_form_id = 'card-atc-' | append: section_id | append: card_product.id -%}
+        {%- if card_product.variants_count > 1 -%}
+          <a href="{{ card_product.url }}" class="coll-card__hover-atc-btn">Choose Options</a>
+        {%- else -%}
+          <product-form>
+            {%- form 'product', card_product, id: product_form_id, class: 'coll-card__atc-form' -%}
+              <input type="hidden" name="id" value="{{ card_product.selected_or_first_available_variant.id }}">
+              <button
+                type="submit"
+                name="add"
+                class="coll-card__hover-atc-btn"
+                {% if card_product.selected_or_first_available_variant.available == false %}disabled{% endif %}
+              >
+                {%- if card_product.selected_or_first_available_variant.available -%}Add to Cart{%- else -%}Sold Out{%- endif -%}
+              </button>
+            {%- endform -%}
+          </product-form>
+        {%- endif -%}
+      </div>
+    </div>
+
+    <div class="coll-card__info">
+      {%- comment -%} Color swatches {%- endcomment -%}
+      {%- if color_option_index != nil -%}
+        {%- assign color_values = card_product.options_with_values[color_option_index].values -%}
+        {%- if color_values.size > 0 -%}
+          <div class="coll-card__swatches">
+            {%- for color in color_values limit: 6 -%}
+              {%- assign swatch_color = color | downcase | replace: ' ', '' -%}
+              <span
+                class="coll-card__swatch"
+                style="background-color: {{ swatch_color }};"
+                title="{{ color | escape }}"
+                aria-label="{{ color | escape }}"
+              ></span>
+            {%- endfor -%}
+            {%- if color_values.size > 6 -%}
+              <span class="coll-card__swatch-more">+{{ color_values.size | minus: 6 }}</span>
+            {%- endif -%}
+          </div>
+        {%- endif -%}
+      {%- endif -%}
+
+      <h3 class="coll-card__title">
+        <a href="{{ card_product.url }}" class="coll-card__title-link">{{ card_product.title | escape }}</a>
+      </h3>
+
+      <div class="coll-card__price">
+        {%- if is_sale -%}
+          <span class="coll-card__price-compare">{{ card_product.compare_at_price | money }}</span>
+        {%- endif -%}
+        <span class="coll-card__price-current{% if is_sale %} coll-card__price-current--sale{% endif %}">
+          {{ card_product.price | money }}
+        </span>
+      </div>
+
+      {%- comment -%} Below-card ATC button (always visible) {%- endcomment -%}
+      {%- assign atc_form_id = 'card-form-' | append: section_id | append: card_product.id -%}
+      {%- if card_product.variants_count > 1 or quick_add == 'standard' -%}
+        {%- if card_product.variants_count > 1 -%}
+          <a href="{{ card_product.url }}" class="coll-card__atc-btn">Choose Options</a>
+        {%- else -%}
+          <product-form>
+            {%- form 'product', card_product, id: atc_form_id, class: 'coll-card__form' -%}
+              <input type="hidden" name="id" value="{{ card_product.selected_or_first_available_variant.id }}">
+              <button
+                type="submit"
+                name="add"
+                class="coll-card__atc-btn"
+                {% if card_product.selected_or_first_available_variant.available == false %}disabled{% endif %}
+              >
+                {%- if card_product.selected_or_first_available_variant.available -%}Add to Cart{%- else -%}Sold Out{%- endif -%}
+              </button>
+            {%- endform -%}
+          </product-form>
+        {%- endif -%}
+      {%- endif -%}
+    </div>
+  </div>
+
+{%- else -%}
+  {%- comment -%} Placeholder card {%- endcomment -%}
+  <div class="coll-card coll-card--placeholder">
+    <div class="coll-card__media" style="padding-top: 125%">
+      <div class="coll-card__placeholder-img">
+        {{ 'product-apparel-2' | placeholder_svg_tag: 'placeholder-svg' }}
+      </div>
+    </div>
+    <div class="coll-card__info">
+      <h3 class="coll-card__title">{{ 'onboarding.product_title' | t }}</h3>
+      <div class="coll-card__price"><span class="coll-card__price-current">$0.00</span></div>
+      <button class="coll-card__atc-btn" disabled>Add to Cart</button>
+    </div>
+  </div>
+{%- endif -%}

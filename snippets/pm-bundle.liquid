@@ -1,0 +1,136 @@
+{% comment %}
+  snippets/pm-bundle.liquid
+  ─────────────────────────────────────────────────────────────────────
+  Frequently Bought Together bundle section.
+
+  HOW TO SET UP THE METAFIELD IN SHOPIFY ADMIN:
+  ──────────────────────────────────────────────
+  1. Go to:  Admin → Settings → Custom data → Products
+  2. Click "Add definition"
+  3. Fill in:
+       Name:      Product Bundle
+       Namespace: custom
+       Key:       product_bundle        ← exact spelling
+       Type:      Product reference
+       ✓ Allow list of values (check this)
+       Maximum:   3
+  4. Click Save
+  5. Open a product → scroll to Metafields section
+  6. In "Product Bundle" field → click "Select products"
+  7. Pick up to 3 bundle products → Save
+
+  PASSES IN FROM product-main.liquid:
+    bundle_products  = product.metafields.custom.product_bundle.value
+    product          = current product object
+    current_variant  = product.selected_or_first_available_variant
+  ─────────────────────────────────────────────────────────────────────
+{% endcomment %}
+
+{%- liquid
+  comment
+    Re-read metafield directly here as safety fallback in case
+    bundle_products variable was not passed from parent.
+  endcomment
+  assign bundle_items = bundle_products
+  if bundle_items == blank
+    assign bundle_items = product.metafields.custom.product_bundle.value
+  endif
+-%}
+
+{% if bundle_items != blank and bundle_items.size > 0 %}
+
+  {%- comment -%} Calculate total bundle price {%- endcomment -%}
+  {%- liquid
+    assign bundle_total = current_variant.price
+    for bp in bundle_items
+      assign bp_v = bp.selected_or_first_available_variant
+      assign bundle_total = bundle_total | plus: bp_v.price
+    endfor
+  -%}
+
+  <div class="pm-bundle" data-bundle-section>
+    <h2 class="pm-section-title">Frequently Bought Together</h2>
+
+    <div class="pm-bundle__products">
+
+      {%- comment -%}─── MAIN PRODUCT ───{%- endcomment -%}
+      <div class="pm-bundle__item pm-bundle__item--main" data-bundle-variant="{{ current_variant.id }}">
+        <div class="pm-bundle__img-wrap">
+          {% if product.featured_image %}
+            <img
+              src="{{ product.featured_image | image_url: width: 300 }}"
+              alt="{{ product.featured_image.alt | escape | default: product.title }}"
+              width="120"
+              height="120"
+              loading="lazy"
+            >
+          {% else %}
+            {{ 'product-1' | placeholder_svg_tag: 'pm-bundle__placeholder' }}
+          {% endif %}
+        </div>
+        <div class="pm-bundle__item-info">
+          <span class="pm-bundle__item-name">
+            <strong>{{ product.title | truncate: 32 }}</strong>
+          </span>
+          <span class="pm-bundle__item-price">{{ current_variant.price | money }}</span>
+        </div>
+      </div>
+
+      {%- comment -%}─── BUNDLE PRODUCTS FROM METAFIELD custom.product_bundle ───{%- endcomment -%}
+      {%- for bp in bundle_items -%}
+        {%- assign bp_variant = bp.selected_or_first_available_variant -%}
+
+        <div class="pm-bundle__plus" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="20" height="20">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </div>
+
+        <div class="pm-bundle__item" data-bundle-variant="{{ bp_variant.id }}">
+          <div class="pm-bundle__img-wrap">
+            {% if bp.featured_image %}
+              <img
+                src="{{ bp.featured_image | image_url: width: 300 }}"
+                alt="{{ bp.featured_image.alt | escape | default: bp.title }}"
+                width="120"
+                height="120"
+                loading="lazy"
+              >
+            {% else %}
+              {{ 'product-2' | placeholder_svg_tag: 'pm-bundle__placeholder' }}
+            {% endif %}
+          </div>
+          <div class="pm-bundle__item-info">
+            <a href="{{ bp.url }}" class="pm-bundle__item-name">
+              {{ bp.title | truncate: 32 }}
+            </a>
+            <span class="pm-bundle__item-price">{{ bp_variant.price | money }}</span>
+          </div>
+        </div>
+
+      {%- endfor -%}
+
+    </div>{%- comment -%} /.pm-bundle__products {%- endcomment -%}
+
+    {%- comment -%} Total + CTA {%- endcomment -%}
+    <div class="pm-bundle__footer">
+      <p class="pm-bundle__total">
+        Total:&nbsp;<strong>{{ bundle_total | money }}</strong>
+        <span class="pm-bundle__item-count">({{ bundle_items.size | plus: 1 }} items)</span>
+      </p>
+      <div class="pm-bundle__cta">
+        <button
+          class="pm-btn pm-btn--atc"
+          data-bundle-atc
+          aria-label="Add all bundle products to cart"
+        >
+          <span class="pm-btn__spinner" aria-hidden="true"></span>
+          <span class="pm-btn__text">Add Bundle to Cart — {{ bundle_total | money }}</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+{% endif %}

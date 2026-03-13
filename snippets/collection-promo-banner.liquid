@@ -1,0 +1,41 @@
+{% comment %}
+  Promotional banner displayed at the top of the product grid area.
+  Accepts: heading, text, button_label, button_url, image, collection_count
+{% endcomment %}
+
+<div class="coll-promo-banner">
+  {%- if image -%}
+    <div class="coll-promo-banner__media">
+      <img
+        src="{{ image | image_url: width: 600 }}"
+        alt="{{ image.alt | escape | default: heading }}"
+        loading="lazy"
+        width="{{ image.width }}"
+        height="{{ image.height }}"
+        class="coll-promo-banner__img"
+      >
+    </div>
+  {%- else -%}
+    <div class="coll-promo-banner__media coll-promo-banner__media--placeholder">
+      {{ 'lifestyle-2' | placeholder_svg_tag: 'placeholder-svg coll-promo-banner__placeholder-svg' }}
+    </div>
+  {%- endif -%}
+
+  <div class="coll-promo-banner__body">
+    {%- if collection_count -%}
+      <p class="coll-promo-banner__count">SHOWING 1–{{ collection_count | at_most: 12 }} OF {{ collection_count }} PRODUCTS</p>
+    {%- endif -%}
+    {%- if heading != blank -%}
+      <h2 class="coll-promo-banner__heading">{{ heading | escape }}</h2>
+    {%- endif -%}
+    {%- if text != blank -%}
+      <p class="coll-promo-banner__text">{{ text | escape }}</p>
+    {%- endif -%}
+    {%- if button_label != blank -%}
+      <a href="{{ button_url | default: collection.url }}" class="coll-promo-banner__btn">
+        {{ button_label | escape }}
+        <span class="coll-promo-banner__btn-arrow">&rsaquo;</span>
+      </a>
+    {%- endif -%}
+  </div>
+</div>

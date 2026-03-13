@@ -1,0 +1,96 @@
+{% comment %}
+  snippets/pm-variant-picker.liquid
+  Supports: button, dropdown, swatch styles (controlled by section.settings.variant_picker_type)
+{% endcomment %}
+
+{%- liquid
+  assign picker_type = section.settings.variant_picker_type | default: 'button'
+-%}
+
+<div class="pm-variants">
+  {%- for option in product.options_with_values -%}
+    {%- liquid
+      assign option_index = forloop.index0
+      assign selected_value = current_variant.options[option_index]
+    -%}
+
+    <div class="pm-option" data-option-index="{{ option_index }}">
+
+      <span class="pm-option-label">
+        {{ option.name }}:
+        <span data-option-label="{{ option_index }}">{{ selected_value }}</span>
+      </span>
+
+      {%- if picker_type == 'dropdown' -%}
+        <select
+          class="pm-option-select"
+          data-option-index="{{ option_index }}"
+          aria-label="{{ option.name }}"
+          style="padding:8px 14px;border:2px solid var(--pm-color-border);border-radius:var(--pm-radius-sm);font-size:14px;font-family:var(--pm-font-body);cursor:pointer;width:100%;"
+        >
+          {%- for value in option.values -%}
+            <option value="{{ value }}" {% if value == selected_value %}selected{% endif %}>
+              {{ value }}
+            </option>
+          {%- endfor -%}
+        </select>
+
+      {%- elsif picker_type == 'swatch' and option.name == 'Color' -%}
+        <div class="pm-option-buttons">
+          {%- for value in option.values -%}
+            {%- liquid
+              assign color_lower = value | downcase | replace: ' ', '-'
+              assign is_active = false
+              if value == selected_value
+                assign is_active = true
+              endif
+            -%}
+            <button
+              class="pm-swatch-btn{% if is_active %} is-active{% endif %}"
+              data-option-btn
+              data-option-index="{{ option_index }}"
+              data-value="{{ value }}"
+              style="background-color: {{ color_lower }}; border-color: {{ color_lower }};"
+              title="{{ value }}"
+              aria-label="{{ option.name }}: {{ value }}"
+              aria-pressed="{{ is_active }}"
+            ></button>
+          {%- endfor -%}
+        </div>
+
+      {%- else -%}
+        <div class="pm-option-buttons">
+          {%- for value in option.values -%}
+            {%- liquid
+              assign is_active = false
+              if value == selected_value
+                assign is_active = true
+              endif
+              assign variant_available = false
+              for variant in product.variants
+                if variant.options[option_index] == value and variant.available
+                  assign variant_available = true
+                  break
+                endif
+              endfor
+            -%}
+            <button
+              class="pm-option-btn{% if is_active %} is-active{% endif %}{% unless variant_available %} is-unavailable{% endunless %}"
+              data-option-btn
+              data-option-index="{{ option_index }}"
+              data-value="{{ value }}"
+              aria-pressed="{{ is_active }}"
+              {% unless variant_available %}aria-disabled="true"{% endunless %}
+            >
+              {{ value }}
+            </button>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+
+    </div>
+  {%- endfor -%}
+</div>
+
+{%- comment -%} Hidden selected variant JSON for JS {%- endcomment -%}
+<span data-selected-variant style="display:none">{{ current_variant | json }}</span>

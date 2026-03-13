@@ -1,0 +1,83 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "main-collection-banner": {
+      "type": "main-collection-banner",
+      "settings": {
+        "show_collection_description": true,
+        "color_scheme": "scheme-1"
+      }
+    },
+    "collection-tabs": {
+      "type": "collection-tabs",
+      "blocks": {
+        "tab-all": {
+          "type": "tab",
+          "settings": {
+            "label": "All",
+            "collection_handle": "all"
+          }
+        },
+        "tab-dresses": {
+          "type": "tab",
+          "settings": {
+            "label": "Dresses",
+            "collection_handle": "dresses"
+          }
+        },
+        "tab-tops": {
+          "type": "tab",
+          "settings": {
+            "label": "Tops",
+            "collection_handle": "tops"
+          }
+        },
+        "tab-accessories": {
+          "type": "tab",
+          "settings": {
+            "label": "Accessories",
+            "collection_handle": "accessories"
+          }
+        }
+      },
+      "block_order": [
+        "tab-all",
+        "tab-dresses",
+        "tab-tops",
+        "tab-accessories"
+      ],
+      "settings": {}
+    },
+    "main-collection-product-grid": {
+      "type": "main-collection-product-grid",
+      "settings": {
+        "products_per_page": 12,
+        "columns_desktop": 3,
+        "columns_mobile": "2",
+        "image_ratio": "portrait",
+        "show_secondary_image": true,
+        "show_vendor": false,
+        "show_rating": false,
+        "quick_add": "standard",
+        "enable_filtering": true,
+        "filter_type": "vertical",
+        "enable_sorting": true,
+        "padding_top": 36,
+        "padding_bottom": 60
+      }
+    }
+  },
+  "order": [
+    "main-collection-banner",
+    "collection-tabs",
+    "main-collection-product-grid"
+  ]
+}

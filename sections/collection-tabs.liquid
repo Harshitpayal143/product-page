@@ -1,0 +1,56 @@
+{% comment %}Horizontal collection tabs navigation{% endcomment %}
+
+<div class="coll-tabs">
+  <div class="coll-tabs__inner page-width">
+    <nav class="coll-tabs__nav" aria-label="Collection navigation">
+      <ul class="coll-tabs__list" role="list">
+        {%- for block in section.blocks -%}
+          {%- if block.type == 'tab' -%}
+            {%- assign handle = block.settings.collection_handle | default: 'all' -%}
+            {%- assign tab_url = '/collections/' | append: handle -%}
+            {%- assign active = false -%}
+            {%- if collection.handle == handle -%}{%- assign active = true -%}{%- endif -%}
+            {%- if handle == 'all' and collection.handle == 'all' -%}{%- assign active = true -%}{%- endif -%}
+            <li class="coll-tabs__item" {{ block.shopify_attributes }}>
+              <a
+                href="{{ tab_url }}"
+                class="coll-tabs__link{% if active %} coll-tabs__link--active{% endif %}"
+                {% if active %}aria-current="page"{% endif %}
+              >{{ block.settings.label | escape | default: handle | capitalize }}</a>
+            </li>
+          {%- endif -%}
+        {%- endfor -%}
+      </ul>
+    </nav>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Collection Tabs",
+  "class": "section-collection-tabs",
+  "max_blocks": 12,
+  "settings": [],
+  "blocks": [
+    {
+      "type": "tab",
+      "name": "Tab",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Label", "default": "All" },
+        { "type": "text", "id": "collection_handle", "label": "Collection handle", "default": "all" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Collection Tabs",
+      "blocks": [
+        { "type": "tab", "settings": { "label": "All",         "collection_handle": "all"         } },
+        { "type": "tab", "settings": { "label": "Dresses",     "collection_handle": "dresses"     } },
+        { "type": "tab", "settings": { "label": "Tops",        "collection_handle": "tops"        } },
+        { "type": "tab", "settings": { "label": "Accessories", "collection_handle": "accessories" } }
+      ]
+    }
+  ]
+}
+{% endschema %}

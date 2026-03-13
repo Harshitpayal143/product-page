@@ -1,0 +1,34 @@
+{% comment %}
+  snippets/pm-trust-badges.liquid
+  Three trust badges — icon + text, configurable via theme settings
+{% endcomment %}
+
+<div class="pm-trust">
+  <div class="pm-trust__grid">
+
+    <div class="pm-trust__item">
+      <svg class="pm-trust__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <polyline points="9 12 11 14 15 10"/>
+      </svg>
+      <span class="pm-trust__text">{{ section.settings.trust_badge_1_text | default: 'Secure Checkout' }}</span>
+    </div>
+
+    <div class="pm-trust__item">
+      <svg class="pm-trust__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+      <span class="pm-trust__text">{{ section.settings.trust_badge_2_text | default: '1-Year Warranty' }}</span>
+    </div>
+
+    <div class="pm-trust__item">
+      <svg class="pm-trust__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12 19.79 19.79 0 0 1 1.61 3.55 2 2 0 0 1 3.59 1.36h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L7.91 9a16 16 0 0 0 6 6l.92-.92a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 21.73 16.92z"/>
+        <circle cx="18" cy="5" r="3"/>
+      </svg>
+      <span class="pm-trust__text">{{ section.settings.trust_badge_3_text | default: '24/7 Customer Support' }}</span>
+    </div>
+
+  </div>
+</div>

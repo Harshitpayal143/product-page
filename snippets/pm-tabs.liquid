@@ -1,0 +1,86 @@
+{% comment %}
+  snippets/pm-tabs.liquid
+  Three tabs: Description, Shipping Info, Customer Reviews.
+  Reviews panel uses review-widget.liquid for multi-app support.
+  Uses data-tab / id-based switching — no index dependency.
+{% endcomment %}
+
+<div class="pm-tabs" data-tabs-component>
+
+  {%- comment -%}--- TAB BUTTONS ---{%- endcomment -%}
+  <div class="pm-tabs__nav" role="tablist" aria-label="Product information tabs">
+
+    <button
+      class="pm-tabs__tab is-active"
+      role="tab"
+      aria-selected="true"
+      aria-controls="pm-panel-description"
+      data-tab="description"
+    >Description</button>
+
+    {% unless section.settings.enable_shipping_tab == false %}
+      <button
+        class="pm-tabs__tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="pm-panel-shipping"
+        data-tab="shipping"
+      >Shipping Info</button>
+    {% endunless %}
+
+    {% unless section.settings.enable_reviews_tab == false %}
+      <button
+        class="pm-tabs__tab"
+        role="tab"
+        aria-selected="false"
+        aria-controls="pm-panel-reviews"
+        data-tab="reviews"
+      >Customer Reviews</button>
+    {% endunless %}
+
+  </div>
+
+  {%- comment -%}--- DESCRIPTION PANEL ---{%- endcomment -%}
+  <div class="pm-tabs__panel is-active" id="pm-panel-description" role="tabpanel" aria-labelledby="tab-description">
+    {% if product.description != blank %}
+      <div class="rte">{{ product.description }}</div>
+    {% else %}
+      <p style="color:var(--pm-color-muted);font-size:14px;padding:8px 0;">No description available for this product.</p>
+    {% endif %}
+  </div>
+
+  {%- comment -%}--- SHIPPING PANEL ---{%- endcomment -%}
+  {% unless section.settings.enable_shipping_tab == false %}
+    <div class="pm-tabs__panel" id="pm-panel-shipping" role="tabpanel" aria-labelledby="tab-shipping">
+      {%- liquid
+        if section.settings.shipping_tab_content != blank
+          assign shipping_content = section.settings.shipping_tab_content
+        elsif product.metafields.custom.shipping != blank
+          assign shipping_content = product.metafields.custom.shipping
+        endif
+      -%}
+      {% if shipping_content != blank %}
+        <div class="rte">{{ shipping_content }}</div>
+      {% else %}
+        <h2 style="font-family:var(--pm-font-display);font-size:17px;font-weight:700;margin-bottom:12px;">Shipping Information</h2>
+        <p style="font-size:14px;line-height:1.7;color:var(--pm-color-muted);">
+          We ship worldwide. Standard delivery takes 3–7 business days.
+          Express options available at checkout. Free standard shipping on qualifying orders.
+        </p>
+        <p style="font-size:14px;line-height:1.7;color:var(--pm-color-muted);margin-top:10px;">
+          Returns accepted within 30 days. Items must be unused and in original packaging.
+          <a href="{{ shop.url }}/policies/refund-policy" style="color:var(--pm-color-text);text-decoration:underline;">View full returns policy →</a>
+        </p>
+        <div id="pm-shipping-app-content" data-product-id="{{ product.id }}"></div>
+      {% endif %}
+    </div>
+  {% endunless %}
+
+  {%- comment -%}--- REVIEWS PANEL (uses review-widget.liquid) ---{%- endcomment -%}
+  {% unless section.settings.enable_reviews_tab == false %}
+    <div class="pm-tabs__panel" id="pm-panel-reviews" role="tabpanel" aria-labelledby="tab-reviews">
+      {% render 'review-widget', product: product, section: section %}
+    </div>
+  {% endunless %}
+
+</div>

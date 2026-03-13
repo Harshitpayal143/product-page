@@ -1,0 +1,179 @@
+{% comment %}
+  snippets/pm-related.liquid
+  "You May Also Like" — each card has an Add to Cart button.
+  Source: auto (Shopify API) | metafield custom.related_products | manual
+{% endcomment %}
+
+{%- liquid
+  assign source           = section.settings.related_source | default: 'auto'
+  assign limit            = section.settings.related_limit   | default: 4
+  assign related_meta     = product.metafields.custom.related_products.value
+  assign manual_products  = section.settings.manual_related_products
+-%}
+
+<div class="pm-related">
+  <h2 class="pm-section-title">You May Also Like</h2>
+
+  {%- comment -%}── AUTO: Shopify Recommendations API ──{%- endcomment -%}
+  {%- if source == 'auto' -%}
+    <product-recommendations
+      data-url="{{ routes.product_recommendations_url }}?section_id={{ section.id }}&product_id={{ product.id }}&limit={{ limit }}"
+    >
+      {%- if recommendations.performed and recommendations.products_count > 0 -%}
+        <div class="pm-related__grid">
+          {%- for rec in recommendations.products -%}
+            {%- assign rv = rec.selected_or_first_available_variant -%}
+            <div class="pm-related-card">
+              <a href="{{ rec.url }}" class="pm-related-card__img-link">
+                {%- if rec.featured_image -%}
+                  <img
+                    src="{{ rec.featured_image | image_url: width: 400 }}"
+                    alt="{{ rec.featured_image.alt | escape | default: rec.title }}"
+                    width="200" height="200" loading="lazy"
+                  >
+                {%- else -%}
+                  {{ 'product-1' | placeholder_svg_tag }}
+                {%- endif -%}
+              </a>
+              <div class="pm-related-card__info">
+                <a href="{{ rec.url }}" class="pm-related-card__name">{{ rec.title | truncate: 40 }}</a>
+                <div class="pm-related-card__price">{{ rv.price | money }}</div>
+              </div>
+              <button
+                class="pm-btn pm-btn--atc pm-related-card__atc"
+                data-related-atc
+                data-variant-id="{{ rv.id }}"
+                {% unless rv.available %}disabled{% endunless %}
+                aria-label="Add {{ rec.title | escape }} to cart"
+              >
+                <span class="pm-btn__spinner"></span>
+                <span class="pm-btn__text">
+                  {%- if rv.available -%}Add to Cart{%- else -%}Sold Out{%- endif -%}
+                </span>
+              </button>
+            </div>
+          {%- endfor -%}
+        </div>
+      {%- endif -%}
+    </product-recommendations>
+
+  {%- comment -%}── METAFIELD: custom.related_products ──{%- endcomment -%}
+  {%- elsif source == 'metafield' and related_meta != blank -%}
+    <div class="pm-related__grid">
+      {%- for rel in related_meta limit: limit -%}
+        {%- assign rv = rel.selected_or_first_available_variant -%}
+        <div class="pm-related-card">
+          <a href="{{ rel.url }}" class="pm-related-card__img-link">
+            {%- if rel.featured_image -%}
+              <img
+                src="{{ rel.featured_image | image_url: width: 400 }}"
+                alt="{{ rel.featured_image.alt | escape | default: rel.title }}"
+                width="200" height="200" loading="lazy"
+              >
+            {%- else -%}
+              {{ 'product-1' | placeholder_svg_tag }}
+            {%- endif -%}
+          </a>
+          <div class="pm-related-card__info">
+            <a href="{{ rel.url }}" class="pm-related-card__name">{{ rel.title | truncate: 40 }}</a>
+            <div class="pm-related-card__price">{{ rv.price | money }}</div>
+          </div>
+          <button
+            class="pm-btn pm-btn--atc pm-related-card__atc"
+            data-related-atc
+            data-variant-id="{{ rv.id }}"
+            {% unless rv.available %}disabled{% endunless %}
+            aria-label="Add {{ rel.title | escape }} to cart"
+          >
+            <span class="pm-btn__spinner"></span>
+            <span class="pm-btn__text">
+              {%- if rv.available -%}Add to Cart{%- else -%}Sold Out{%- endif -%}
+            </span>
+          </button>
+        </div>
+      {%- endfor -%}
+    </div>
+
+  {%- comment -%}── MANUAL: Theme editor product list ──{%- endcomment -%}
+  {%- elsif source == 'manual' and manual_products != blank -%}
+    <div class="pm-related__grid">
+      {%- for mp in manual_products limit: limit -%}
+        {%- assign rv = mp.selected_or_first_available_variant -%}
+        <div class="pm-related-card">
+          <a href="{{ mp.url }}" class="pm-related-card__img-link">
+            {%- if mp.featured_image -%}
+              <img
+                src="{{ mp.featured_image | image_url: width: 400 }}"
+                alt="{{ mp.featured_image.alt | escape | default: mp.title }}"
+                width="200" height="200" loading="lazy"
+              >
+            {%- else -%}
+              {{ 'product-1' | placeholder_svg_tag }}
+            {%- endif -%}
+          </a>
+          <div class="pm-related-card__info">
+            <a href="{{ mp.url }}" class="pm-related-card__name">{{ mp.title | truncate: 40 }}</a>
+            <div class="pm-related-card__price">{{ rv.price | money }}</div>
+          </div>
+          <button
+            class="pm-btn pm-btn--atc pm-related-card__atc"
+            data-related-atc
+            data-variant-id="{{ rv.id }}"
+            {% unless rv.available %}disabled{% endunless %}
+            aria-label="Add {{ mp.title | escape }} to cart"
+          >
+            <span class="pm-btn__spinner"></span>
+            <span class="pm-btn__text">
+              {%- if rv.available -%}Add to Cart{%- else -%}Sold Out{%- endif -%}
+            </span>
+          </button>
+        </div>
+      {%- endfor -%}
+    </div>
+
+  {%- comment -%}── FALLBACK: First collection ──{%- endcomment -%}
+  {%- else -%}
+    {%- assign fb_coll = product.collections.first -%}
+    {%- if fb_coll -%}
+      <div class="pm-related__grid">
+        {%- assign shown = 0 -%}
+        {%- for cp in fb_coll.products -%}
+          {%- if cp.id == product.id -%}{%- continue -%}{%- endif -%}
+          {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+          {%- assign shown = shown | plus: 1 -%}
+          {%- assign rv = cp.selected_or_first_available_variant -%}
+          <div class="pm-related-card">
+            <a href="{{ cp.url }}" class="pm-related-card__img-link">
+              {%- if cp.featured_image -%}
+                <img
+                  src="{{ cp.featured_image | image_url: width: 400 }}"
+                  alt="{{ cp.featured_image.alt | escape | default: cp.title }}"
+                  width="200" height="200" loading="lazy"
+                >
+              {%- else -%}
+                {{ 'product-1' | placeholder_svg_tag }}
+              {%- endif -%}
+            </a>
+            <div class="pm-related-card__info">
+              <a href="{{ cp.url }}" class="pm-related-card__name">{{ cp.title | truncate: 40 }}</a>
+              <div class="pm-related-card__price">{{ rv.price | money }}</div>
+            </div>
+            <button
+              class="pm-btn pm-btn--atc pm-related-card__atc"
+              data-related-atc
+              data-variant-id="{{ rv.id }}"
+              {% unless rv.available %}disabled{% endunless %}
+              aria-label="Add {{ cp.title | escape }} to cart"
+            >
+              <span class="pm-btn__spinner"></span>
+              <span class="pm-btn__text">
+                {%- if rv.available -%}Add to Cart{%- else -%}Sold Out{%- endif -%}
+              </span>
+            </button>
+          </div>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  {%- endif -%}
+
+</div>

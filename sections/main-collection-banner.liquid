@@ -1,0 +1,32 @@
+{{ 'custom-collection.css' | asset_url | stylesheet_tag }}
+
+{%- render 'breadcrumb' -%}
+
+<div class="coll-banner">
+  <div class="coll-banner__inner page-width">
+    {%- if section.settings.show_promo_label and section.settings.promo_label != blank -%}
+      <p class="coll-banner__label">{{ section.settings.promo_label | upcase }}</p>
+    {%- endif -%}
+    <h1 class="coll-banner__title">{{ collection.title | upcase }}</h1>
+    {%- if section.settings.custom_subtitle != blank -%}
+      <p class="coll-banner__subtitle">{{ section.settings.custom_subtitle | upcase }}</p>
+    {%- elsif section.settings.show_collection_description and collection.description != blank -%}
+      <p class="coll-banner__subtitle">{{ collection.description | strip_html }}</p>
+    {%- endif -%}
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Collection Banner",
+  "class": "section-collection-banner",
+  "settings": [
+    { "type": "checkbox", "id": "show_promo_label", "default": false, "label": "Show label above title" },
+    { "type": "text", "id": "promo_label", "label": "Label text", "default": "New Collection" },
+    { "type": "checkbox", "id": "show_collection_description", "default": true, "label": "Show collection description" },
+    { "type": "text", "id": "custom_subtitle", "label": "Custom subtitle (overrides description)", "default": "Discover the latest trends" },
+    { "type": "color_scheme", "id": "color_scheme", "label": "Color scheme", "default": "scheme-1" }
+  ],
+  "presets": [{ "name": "Collection Banner" }]
+}
+{% endschema %}

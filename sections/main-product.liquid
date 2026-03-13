@@ -1,0 +1,352 @@
+{% comment %}
+  sections/product-main.liquid
+  Full-featured product page matching reference design.
+  Includes: Gallery, Info, Trust Badges, Tabs, Bundle, Related Products, Cart Drawer
+{% endcomment %}
+
+{{ 'product-main.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign current_variant = product.selected_or_first_available_variant
+  assign product_form_id = 'pm-form-' | append: section.id
+  assign variant_images = product.images | where: 'attached_to_variant?', true | map: 'src'
+  assign bundle_products = product.metafields.custom.product_bundle.value
+  assign cart_type = section.settings.cart_type | default: 'drawer'
+  if current_variant.compare_at_price > current_variant.price
+    assign show_sale = true
+    assign save_pct = current_variant.price | times: 100 | divided_by: current_variant.compare_at_price
+    assign save_pct = 100 | minus: save_pct
+  endif
+-%}
+
+<div class="pm-page" data-cart-type="{{ cart_type }}">
+  <div class="pm-container">
+
+    {%- comment -%}== SECTION 1: PRODUCT CARD =={%- endcomment -%}
+    <div class="pm-product-card">
+      <div class="pm-product-layout">
+
+        {%- comment -%}--- LEFT: GALLERY ---{%- endcomment -%}
+        {% render 'pm-gallery',
+          product: product,
+          current_variant: current_variant,
+          variant_images: variant_images,
+          section: section
+        %}
+
+        {%- comment -%}--- RIGHT: PRODUCT INFO ---{%- endcomment -%}
+        <div class="pm-info" data-product-info>
+          <script type="application/json" data-product-json>
+            {{ product | json }}
+          </script>
+
+          <h1 class="pm-info__title">{{ product.title }}</h1>
+
+          <div class="pm-price">
+            <span class="pm-price__current" data-price-current>{{ current_variant.price | money }}</span>
+            {% if show_sale %}
+              <span class="pm-price__compare" data-price-compare>{{ current_variant.compare_at_price | money }}</span>
+              <span class="pm-price__badge" data-price-badge>Save {{ save_pct }}%</span>
+            {% endif %}
+          </div>
+
+          {% render 'pm-rating', product: product %}
+
+          <div class="pm-stock pm-stock--{{ current_variant.available | default: false | json | replace: 'true', 'in' | replace: 'false', 'out' }}" data-stock>
+            <span class="pm-stock__dot"></span>
+            <span class="pm-stock__label">{% if current_variant.available %}In Stock{% else %}Out of Stock{% endif %}</span>
+          </div>
+
+          {% unless product.has_only_default_variant %}
+            {% render 'pm-variant-picker',
+              product: product,
+              current_variant: current_variant,
+              section: section
+            %}
+          {% endunless %}
+
+          {%- form 'product', product, id: product_form_id, data-product-form: '' -%}
+            <input type="hidden" name="id" value="{{ current_variant.id }}">
+
+            <div class="pm-quantity">
+              <span class="pm-quantity__label">Quantity</span>
+              <div class="pm-quantity__control">
+                <button type="button" class="pm-quantity__btn" data-minus aria-label="Decrease">−</button>
+                <input
+                  type="number"
+                  class="pm-quantity__input"
+                  name="quantity"
+                  value="{{ current_variant.quantity_rule.min | default: 1 }}"
+                  min="{{ current_variant.quantity_rule.min | default: 1 }}"
+                  {% if current_variant.quantity_rule.max %}max="{{ current_variant.quantity_rule.max }}"{% endif %}
+                  aria-label="Quantity"
+                >
+                <button type="button" class="pm-quantity__btn" data-plus aria-label="Increase">+</button>
+              </div>
+            </div>
+
+            <div class="pm-btn-group">
+              <button
+                type="submit"
+                class="pm-btn pm-btn--atc"
+                data-atc-btn
+                {% unless current_variant.available %}disabled{% endunless %}
+                name="add"
+              >
+                <span class="pm-btn__spinner"></span>
+                <span class="pm-btn__text">{% if current_variant.available %}Add to Cart{% else %}Sold Out{% endif %}</span>
+              </button>
+
+              {% if section.settings.show_buy_now %}
+                <button type="button" class="pm-btn pm-btn--buynow" data-buy-now>
+                  <span class="pm-btn__text">Buy It Now</span>
+                </button>
+              {% endif %}
+            </div>
+          {%- endform -%}
+
+          {% if section.settings.show_shipping_note %}
+            <div class="pm-shipping-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+              {{ section.settings.shipping_note_text | default: 'Free Shipping & 30-Day Returns' }}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {%- comment -%}== SECTION 2: TRUST BADGES =={%- endcomment -%}
+    {% if section.settings.enable_trust_badges %}
+      {% render 'pm-trust-badges', section: section %}
+    {% endif %}
+
+    {%- comment -%}== SECTION 3: TABS =={%- endcomment -%}
+    {% if section.settings.enable_tabs %}
+      {% render 'pm-tabs', product: product, section: section %}
+    {% endif %}
+
+    {%- comment -%}== SECTION 4: BUNDLE =={%- endcomment -%}
+    {% if section.settings.enable_bundle and bundle_products != blank %}
+      {% render 'pm-bundle',
+        product: product,
+        bundle_products: bundle_products,
+        current_variant: current_variant
+      %}
+    {% endif %}
+
+    {%- comment -%}== SECTION 5: RELATED PRODUCTS =={%- endcomment -%}
+    {% if section.settings.enable_related %}
+      {% render 'pm-related', product: product, section: section %}
+    {% endif %}
+
+  </div>
+</div>
+
+{% render 'pm-cart-drawer' %}
+
+<div class="pm-lightbox" role="dialog" aria-modal="true" aria-label="Product zoom">
+  <div class="pm-lightbox__inner">
+    <img class="pm-lightbox__img" src="" alt="Product zoom">
+    <button class="pm-lightbox__close" aria-label="Close">✕</button>
+  </div>
+</div>
+
+<div class="pm-toast" role="status" aria-live="polite"></div>
+
+<script src="{{ 'product-main.js' | asset_url }}" defer></script>
+<script type="application/ld+json">{{ product | structured_data }}</script>
+
+{% schema %}
+{
+  "name": "Product Main",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "header",
+      "content": "Cart Settings"
+    },
+    {
+      "type": "select",
+      "id": "cart_type",
+      "label": "Cart behaviour",
+      "options": [
+        { "value": "drawer",   "label": "Slide-out drawer" },
+        { "value": "popup",    "label": "Toast notification" },
+        { "value": "redirect", "label": "Redirect to cart page" }
+      ],
+      "default": "drawer"
+    },
+    {
+      "type": "header",
+      "content": "Gallery"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_zoom",
+      "label": "Enable image zoom",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_video_btn",
+      "label": "Show video button",
+      "default": true
+    },
+    {
+      "type": "header",
+      "content": "Product Info"
+    },
+    {
+      "type": "checkbox",
+      "id": "show_buy_now",
+      "label": "Show Buy It Now button",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "show_shipping_note",
+      "label": "Show free shipping note",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "shipping_note_text",
+      "label": "Shipping note text",
+      "default": "Free Shipping & 30-Day Returns"
+    },
+    {
+      "type": "select",
+      "id": "variant_picker_type",
+      "label": "Variant picker style",
+      "options": [
+        { "value": "button",   "label": "Buttons" },
+        { "value": "dropdown", "label": "Dropdown" },
+        { "value": "swatch",   "label": "Color swatches" }
+      ],
+      "default": "button"
+    },
+    {
+      "type": "header",
+      "content": "Trust Badges"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_trust_badges",
+      "label": "Show trust badges",
+      "default": true
+    },
+    {
+      "type": "text",
+      "id": "trust_badge_1_text",
+      "label": "Badge 1 text",
+      "default": "Secure Checkout"
+    },
+    {
+      "type": "text",
+      "id": "trust_badge_2_text",
+      "label": "Badge 2 text",
+      "default": "1-Year Warranty"
+    },
+    {
+      "type": "text",
+      "id": "trust_badge_3_text",
+      "label": "Badge 3 text",
+      "default": "24/7 Customer Support"
+    },
+    {
+      "type": "header",
+      "content": "Product Tabs"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_tabs",
+      "label": "Show product tabs",
+      "default": true
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_shipping_tab",
+      "label": "Show Shipping Info tab",
+      "default": true
+    },
+    {
+      "type": "richtext",
+      "id": "shipping_tab_content",
+      "label": "Shipping tab content",
+      "info": "Leave blank to use metafield: custom.shipping"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_reviews_tab",
+      "label": "Show Customer Reviews tab",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "review_app",
+      "label": "Review app",
+      "info": "Select your installed review app so the widget renders correctly. Use Auto to detect automatically.",
+      "options": [
+        { "value": "auto",     "label": "Auto-detect" },
+        { "value": "judgeme",  "label": "Judge.me" },
+        { "value": "loox",     "label": "Loox" },
+        { "value": "yotpo",    "label": "Yotpo" },
+        { "value": "okendo",   "label": "Okendo" },
+        { "value": "stamped",  "label": "Stamped.io" }
+      ],
+      "default": "auto"
+    },
+    {
+      "type": "header",
+      "content": "Bundle"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_bundle",
+      "label": "Show Frequently Bought Together",
+      "default": true,
+      "info": "Requires metafield — Namespace: custom | Key: product_bundle | Type: Product List (max 3)"
+    },
+    {
+      "type": "header",
+      "content": "Related Products"
+    },
+    {
+      "type": "checkbox",
+      "id": "enable_related",
+      "label": "Show related products",
+      "default": true
+    },
+    {
+      "type": "select",
+      "id": "related_source",
+      "label": "Related products source",
+      "options": [
+        { "value": "auto",      "label": "Automatic (Shopify API)" },
+        { "value": "metafield", "label": "Metafield (custom.related_products)" },
+        { "value": "manual",    "label": "Manual selection" }
+      ],
+      "default": "auto"
+    },
+    {
+      "type": "product_list",
+      "id": "manual_related_products",
+      "label": "Manual related products",
+      "limit": 4
+    },
+    {
+      "type": "range",
+      "id": "related_limit",
+      "min": 2,
+      "max": 8,
+      "step": 1,
+      "default": 4,
+      "label": "Number of related products"
+    }
+  ]
+}
+{% endschema %}

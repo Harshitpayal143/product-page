@@ -1,0 +1,14 @@
+{% comment %}Renders breadcrumb: Home > Collection Name{% endcomment %}
+<nav class="custom-breadcrumb" aria-label="Breadcrumb">
+  <ol class="custom-breadcrumb__list">
+    <li class="custom-breadcrumb__item">
+      <a href="{{ routes.root_url }}" class="custom-breadcrumb__link">Home</a>
+    </li>
+    <li class="custom-breadcrumb__separator" aria-hidden="true">&rsaquo;</li>
+    {%- if collection -%}
+      <li class="custom-breadcrumb__item custom-breadcrumb__item--current" aria-current="page">
+        {{ collection.title }}
+      </li>
+    {%- endif -%}
+  </ol>
+</nav>

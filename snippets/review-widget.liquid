@@ -1,0 +1,163 @@
+{% comment %}
+  snippets/review-widget.liquid
+  Multi-app review widget with intelligent fallback.
+  Supports: Judge.me, Loox, Yotpo, Okendo, Stamped.io, Native Shopify ratings.
+  All app containers are always rendered (invisible if app not active).
+  JS detects which has content and hides the empty state.
+  Accepts: product, section
+{% endcomment %}
+
+{%- liquid
+  assign review_app = section.settings.review_app | default: 'auto'
+-%}
+
+<div class="review-widget" id="ReviewWidget-{{ section.id }}" data-product-id="{{ product.id }}">
+
+  {%- comment %} JUDGE.ME {%- endcomment %}
+  {%- if review_app == 'auto' or review_app == 'judgeme' -%}
+    <div
+      id="judgeme_product_reviews"
+      class="review-widget__app review-widget__judgeme"
+      data-id="{{ product.id }}"
+      data-handle="{{ product.handle }}"
+    >
+      {{- product.metafields.judgeme.widget -}}
+    </div>
+  {%- endif -%}
+
+  {%- comment %} LOOX {%- endcomment %}
+  {%- if review_app == 'auto' or review_app == 'loox' -%}
+    <div
+      id="looxReviews"
+      class="review-widget__app review-widget__loox"
+      data-product-id="{{ product.id }}"
+      data-product-handle="{{ product.handle }}"
+    ></div>
+  {%- endif -%}
+
+  {%- comment %} YOTPO {%- endcomment %}
+  {%- if review_app == 'auto' or review_app == 'yotpo' -%}
+    <div
+      class="review-widget__app review-widget__yotpo yotpo yotpo-main-widget"
+      data-product-id="{{ product.id }}"
+      data-price="{{ product.price | money_without_currency }}"
+      data-currency="{{ cart.currency.iso_code }}"
+      data-name="{{ product.title | escape }}"
+      data-url="{{ shop.url }}{{ product.url }}"
+      data-image-url="{{ product.featured_image | image_url: width: 450 }}"
+      data-description="{{ product.description | strip_html | truncate: 500 | escape }}"
+    ></div>
+  {%- endif -%}
+
+  {%- comment %} OKENDO {%- endcomment %}
+  {%- if review_app == 'auto' or review_app == 'okendo' -%}
+    <div
+      class="review-widget__app review-widget__okendo"
+      data-oke-reviews-product-listing-rating
+      data-oke-reviews-product-id="shopify-{{ product.id }}"
+    ></div>
+  {%- endif -%}
+
+  {%- comment %} STAMPED.IO {%- endcomment %}
+  {%- if review_app == 'auto' or review_app == 'stamped' -%}
+    <div
+      id="stamped-main-widget"
+      class="review-widget__app review-widget__stamped"
+      data-widget-type="main"
+      data-product-id="{{ product.id }}"
+      data-name="{{ product.title | escape }}"
+      data-url="{{ shop.url }}{{ product.url }}"
+      data-image-url="{{ product.featured_image | image_url: width: 450 }}"
+      data-description="{{ product.description | strip_html | truncate: 500 | escape }}"
+      data-product-sku="{{ product.selected_or_first_available_variant.sku | escape }}"
+    ></div>
+  {%- endif -%}
+
+  {%- comment %} NATIVE SHOPIFY RATING FALLBACK {%- endcomment %}
+  {%- if product.metafields.reviews.rating.value != blank -%}
+    {%- liquid
+      assign rating_decimal = 0
+      assign decimal = product.metafields.reviews.rating.value.rating | modulo: 1
+      if decimal >= 0.3 and decimal <= 0.7
+        assign rating_decimal = 0.5
+      elsif decimal > 0.7
+        assign rating_decimal = 1
+      endif
+    -%}
+    <div class="review-widget__native" id="ReviewWidgetNative-{{ section.id }}">
+      <div class="review-widget__summary">
+        <div class="rating" role="img"
+          aria-label="{{ product.metafields.reviews.rating.value }} out of {{ product.metafields.reviews.rating.value.scale_max }} stars">
+          <span aria-hidden="true" class="rating-star"
+            style="--rating: {{ product.metafields.reviews.rating.value.rating | floor }}; --rating-max: {{ product.metafields.reviews.rating.value.scale_max }}; --rating-decimal: {{ rating_decimal }};"></span>
+        </div>
+        <p class="review-widget__count">
+          {{ product.metafields.reviews.rating.value }}
+          / {{ product.metafields.reviews.rating.value.scale_max }}
+          &nbsp;({{ product.metafields.reviews.rating_count }} reviews)
+        </p>
+      </div>
+    </div>
+  {%- endif -%}
+
+  <p class="review-widget__empty" id="ReviewWidgetEmpty-{{ section.id }}">
+    No reviews yet — be the first to leave a review!
+  </p>
+
+</div>
+
+<script>
+  (function() {
+    var sectionId  = '{{ section.id }}';
+    var widgetWrap = document.getElementById('ReviewWidget-' + sectionId);
+    var emptyEl    = document.getElementById('ReviewWidgetEmpty-' + sectionId);
+    var nativeEl   = document.getElementById('ReviewWidgetNative-' + sectionId);
+
+    if (!widgetWrap || !emptyEl) return;
+
+    function hasThirdPartyContent() {
+      var apps = widgetWrap.querySelectorAll('.review-widget__app');
+      for (var i = 0; i < apps.length; i++) {
+        var el = apps[i];
+        if (el.children.length > 0 && el.innerText.trim().length > 0) return true;
+      }
+      return false;
+    }
+
+    function update() {
+      if (hasThirdPartyContent()) {
+        emptyEl.style.display = 'none';
+        if (nativeEl) nativeEl.style.display = 'none';
+      } else if (nativeEl) {
+        emptyEl.style.display = 'none';
+      }
+    }
+
+    update();
+
+    var attempts = 0;
+    var timer = setInterval(function() {
+      update();
+      if (++attempts >= 20) clearInterval(timer);
+    }, 500);
+
+    document.addEventListener('shopify:section:load', function(e) {
+      if (e.detail && e.detail.sectionId === sectionId) setTimeout(update, 300);
+    });
+  })();
+</script>
+
+<style>
+  .review-widget { padding: 0.4rem 0; }
+  .review-widget__app { min-height: 0; }
+  .review-widget__native { margin-bottom: 1.6rem; }
+  .review-widget__summary { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+  .review-widget__count { font-size: 1.4rem; margin: 0; opacity: 0.7; }
+  .review-widget__empty {
+    font-size: 1.4rem;
+    color: rgba(var(--color-foreground, 26 26 26), 0.5);
+    font-style: italic;
+    margin: 0;
+    padding: 1.6rem 0;
+  }
+</style>
